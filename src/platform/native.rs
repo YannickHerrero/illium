@@ -455,13 +455,37 @@ const REFRESH_CLASS: &str = "IlliumCornerRefresh";
 /// whatever lies below (verified 2026-11-26 with text drawn on the screen DC).
 /// The drawing process could not be identified (it is neither Explorer,
 /// sihost, win32k nor DWM), so the draw itself cannot be blocked.
+/// The opacity changes on every composed frame, from a thread of its own
+/// paced by `DwmFlush`: at a slower rate the watermark blinks each time it
+/// is painted again.
 #[derive(Default)]
 pub struct CornerRefresh {
     windows: Vec<(isize, Rect)>,
     phase: bool,
 }
 impl CornerRefresh {
-    pub fn tick(&mut self) {
+    pub fn spawn() {
+        std::thread::spawn(|| {
+            let mut refresh = Self::default();
+            for frame in 0u64.. {
+                // DwmFlush fails while the session is locked or disconnected.
+                if unsafe { DwmFlush() }.is_err() {
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                }
+                unsafe {
+                    let mut message = MSG::default();
+                    while PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() {
+                        DispatchMessageW(&message);
+                    }
+                }
+                if frame % 60 == 0 {
+                    refresh.place();
+                }
+                refresh.toggle();
+            }
+        });
+    }
+    fn place(&mut self) {
         let bands: Vec<Rect> = monitors()
             .into_iter()
             .map(|m| {
@@ -479,16 +503,15 @@ impl CornerRefresh {
                 let _ = DestroyWindow(hwnd(id));
             }
         }
-        self.phase = !self.phase;
         for (i, &band) in bands.iter().enumerate() {
             if i == self.windows.len() {
                 let Some(id) = Self::create() else { return };
                 self.windows.push((id, Rect::default()));
             }
             let (id, placed) = &mut self.windows[i];
-            unsafe {
-                if *placed != band
-                    && SetWindowPos(
+            if *placed != band
+                && unsafe {
+                    SetWindowPos(
                         hwnd(*id),
                         None,
                         band.x,
@@ -497,12 +520,19 @@ impl CornerRefresh {
                         band.h,
                         SWP_NOACTIVATE | SWP_NOZORDER | SWP_SHOWWINDOW,
                     )
-                    .is_ok()
-                {
-                    *placed = band;
                 }
+                .is_ok()
+            {
+                *placed = band;
+            }
+        }
+    }
+    fn toggle(&mut self) {
+        self.phase = !self.phase;
+        for &(id, _) in &self.windows {
+            unsafe {
                 let _ = SetLayeredWindowAttributes(
-                    hwnd(*id),
+                    hwnd(id),
                     COLORREF(0),
                     1 + u8::from(self.phase),
                     LWA_ALPHA,
