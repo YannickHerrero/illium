@@ -1,4 +1,5 @@
-# Wireless status and network chooser from `netsh wlan`.
+# Wireless status and network chooser, read through the Windows WLAN API.
+provider = "builtin:wifi"
 icon = "icon.svg"
 interval = "30s"
 focusable = true

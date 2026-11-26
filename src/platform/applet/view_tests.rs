@@ -7,24 +7,9 @@ use slint::platform::{
 };
 use std::{cell::RefCell, rc::Rc};
 #[test]
-#[ignore = "requires a connected Wi-Fi interface and ILLIUM_WIFI_TEST_DIR; read-only"]
+#[ignore = "requires a connected Wi-Fi interface; read-only"]
 fn wifi_provider_and_native_counters_are_read_only() {
-    let dir = std::path::PathBuf::from(
-        std::env::var_os("ILLIUM_WIFI_TEST_DIR").expect("test applet folder"),
-    );
-    let applet = Applet {
-        name: "wifi".into(),
-        manifest: toml::from_str(&std::fs::read_to_string(dir.join("applet.toml")).unwrap())
-            .unwrap(),
-        dir,
-    };
-    let result = run(
-        &applets::command(&applet),
-        &applets::environment(&applet),
-        &applet.dir,
-        Some(r#"["refresh","",""]"#),
-    )
-    .unwrap();
+    let result = super::super::wifi::query(Some(r#"["refresh","",""]"#)).unwrap();
     let data: serde_json::Value = serde_json::from_str(&result).unwrap();
     assert_eq!(
         data["error"], "",

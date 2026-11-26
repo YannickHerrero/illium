@@ -239,10 +239,6 @@ const DEFAULTS: &[(&str, &str)] = &[
         include_str!("../../../config/applets/wifi/applet.toml"),
     ),
     (
-        "applets/wifi/wifi.ps1",
-        include_str!("../../../config/applets/wifi/wifi.ps1"),
-    ),
-    (
         "applets/wifi/view.slint",
         include_str!("../../../config/applets/wifi/view.slint"),
     ),
@@ -560,13 +556,7 @@ mod tests {
         assert_eq!(c.keys.keybindings.len(), 62);
         assert_eq!(c.keys.keybindings["Alt+B"], "spawn browser");
         assert_eq!(c.apps.apps["browser"], "illium-browser.exe");
-        for file in [
-            "applet.toml",
-            "wifi.ps1",
-            "view.slint",
-            "icon.svg",
-            "lock.svg",
-        ] {
+        for file in ["applet.toml", "view.slint", "icon.svg", "lock.svg"] {
             assert!(
                 p.join("applets/wifi").join(file).is_file(),
                 "missing Wi-Fi asset: {file}"

@@ -29,10 +29,9 @@ default; the switch in the header mutes the output, as do `m` and the arrows
 adjust the level while the popup has focus. `wifi` lists the nearby networks: `j`/`k` or
 the arrows move, Enter connects (asking for the key of an unknown secured
 network, stored as a WPA2 profile), `d` disconnects, `f` forgets the saved
-profile and `r` rescans. The key is passed as the provider's argument (never logged by Illium). Profile
-creation briefly uses a randomly named, current-user-only temporary directory,
-removed in a `finally` block; Windows then stores the saved WLAN profile.
-The Wi-Fi provider reads English/French `netsh` output, chooses one interface
+profile and `r` rescans. The key goes to the built-in provider in memory (never logged by Illium)
+and Windows stores the saved WLAN profile for the current user.
+The Wi-Fi provider reads the Windows WLAN API without starting a process, chooses one interface
 (the first connected one, otherwise the first available one), and reports its IP,
 gateway, DNS and link speed separately from traffic. “Connected” means associated
 with Wi-Fi, not verified Internet access. New secured profiles use WPA2-Personal;
@@ -62,7 +61,7 @@ applets/weather/
 | `script` | `<name>.ps1` | PowerShell script run hidden with `-NoProfile -ExecutionPolicy Bypass` |
 | `command` | none | Full command line instead of `script` |
 | `wifi_traffic` | `false` | Merge native Wi-Fi traffic counters using the script's `connected` and `interface_guid` fields; independent of script cadence |
-| `provider` | none | `builtin:clock`, `builtin:system`, `builtin:volume` or `builtin:battery` instead of a process |
+| `provider` | none | `builtin:clock`, `builtin:system`, `builtin:volume`, `builtin:battery` or `builtin:wifi` instead of a process |
 | `focusable` | `false` | Let the popup take keyboard focus |
 | `web` | none | HTML page shown in a WebView2 instead of `view.slint`, relative to the folder (see [web views](#web-views)) |
 | `site` | none | `https://` URL shown in a WebView2 instead of a view; no provider runs (see [remote sites](#remote-sites)) |
@@ -155,6 +154,12 @@ Built-in providers avoid a process for fast cadences:
   `travel_summary` (empty when travel mode can change nothing) and `error`, the
   failure of the last action. Actions: `mode <saver|balanced|performance>`,
   `brightness <percent>`, `saver <on|off>`, `travel <on|off>` and `refresh`.
+- `builtin:wifi`: `connected`, `ssid`, `signal`, `rate` (receive rate in
+  Mbit/s), `link_rate`, `band`, `interface_guid`, `ip`, `gateway`, `dns`,
+  `status`, `networks`, a list of `{ ssid, signal, secured, known, connected,
+  available }` (saved networks out of range included), and `error`, the failure
+  of the last action. Actions are JSON arrays `["verb", "ssid", "key"]` with the
+  verbs `refresh`, `connect`, `disconnect`, `forget` and `settings`.
   It runs on a worker thread, like `builtin:volume`.
 
 ### Battery panel
@@ -260,11 +265,7 @@ with `no-frame: true`. Illium sets these properties when they exist:
 Declaring `callback action(string)` and calling it re-runs the provider with
 the argument, then updates `data`. A callback with multiple string arguments sends
 one JSON array instead, preserving delimiters, quotes and Unicode without a custom
-separator protocol. The Wi-Fi view uses `action(verb, ssid, key)`; its provider also
-accepts the older single-string actions for compatibility.
-
-Read-only Wi-Fi parser/action-encoding fixtures can be run on Windows with:
-`powershell -NoProfile -ExecutionPolicy Bypass -File tests/wifi-provider.ps1`.
+separator protocol. The Wi-Fi view uses `action(verb, ssid, key)`.
 
 Images in the view load relative to the folder: `@image-url("sun.svg")`.
 SVG and the usual raster formats are supported at run time; `colorize` tints
