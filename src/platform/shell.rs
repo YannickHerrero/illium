@@ -752,9 +752,6 @@ impl Shell {
         self.prewarm_stage += 1;
         true
     }
-    pub fn background_ids(&self) -> Vec<isize> {
-        self.backgrounds.iter().map(|b| id(b.window())).collect()
-    }
     pub fn arrange(&mut self, c: &Config, monitors: &[Rect]) -> bool {
         if self.pending {
             if self.backgrounds.iter().any(|b| id(b.window()) == 0)

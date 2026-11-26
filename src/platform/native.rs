@@ -445,45 +445,104 @@ pub fn monitors() -> Vec<Rect> {
     }
     out
 }
-/// Repaints the bottom-right corner of every monitor, where Windows draws the
-/// activation watermark. That watermark has no window of its own, so nothing
-/// can cover it: only a repaint of the region clears it. Explorer provided
-/// that repaint as the shell, which is why the watermark stays on screen once
-/// Illium stops it. The drawing process could not be identified: it is
-/// neither Explorer nor sihost, both of which were ruled out with a
-/// DrawTextExW hook, so the region is refreshed rather than the draw blocked.
-pub fn repaint_corners(backgrounds: &[isize]) {
-    for monitor in monitors() {
-        let band = RECT {
-            left: monitor.x + monitor.w - super::dpi::scale(monitor, 420),
-            top: monitor.y + monitor.h - super::dpi::scale(monitor, 180),
-            right: monitor.x + monitor.w,
-            bottom: monitor.y + monitor.h,
-        };
-        unsafe {
-            let _ = RedrawWindow(
-                None,
-                Some(&band),
-                None,
-                RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW,
-            );
+const REFRESH_CLASS: &str = "IlliumCornerRefresh";
+/// Clears the Windows activation watermark from the bottom-right corner of
+/// every monitor. The watermark has no window: it is painted straight onto
+/// the screen and stays until DWM composes that region again, which only
+/// happens where something changes. Repaint requests are not enough, windows
+/// that present through the GPU ignore them. An invisible layered window
+/// over the corner whose opacity changes makes DWM compose the region
+/// whatever lies below (verified 2026-11-26 with text drawn on the screen DC).
+/// The drawing process could not be identified (it is neither Explorer,
+/// sihost, win32k nor DWM), so the draw itself cannot be blocked.
+#[derive(Default)]
+pub struct CornerRefresh {
+    windows: Vec<(isize, Rect)>,
+    phase: bool,
+}
+impl CornerRefresh {
+    pub fn tick(&mut self) {
+        let bands: Vec<Rect> = monitors()
+            .into_iter()
+            .map(|m| {
+                let (w, h) = (super::dpi::scale(m, 420), super::dpi::scale(m, 180));
+                Rect {
+                    x: m.x + m.w - w,
+                    y: m.y + m.h - h,
+                    w,
+                    h,
+                }
+            })
+            .collect();
+        for (id, _) in self.windows.drain(bands.len().min(self.windows.len())..) {
+            unsafe {
+                let _ = DestroyWindow(hwnd(id));
+            }
         }
-        // The desktop-wide redraw no longer reaches the wallpaper surfaces
-        // (observed 2026-10-26); the band is invalidated on them directly.
-        for &id in backgrounds {
-            let mut r = RECT::default();
-            if id == 0 || unsafe { GetWindowRect(hwnd(id), &mut r) }.is_err() {
-                continue;
+        self.phase = !self.phase;
+        for (i, &band) in bands.iter().enumerate() {
+            if i == self.windows.len() {
+                let Some(id) = Self::create() else { return };
+                self.windows.push((id, Rect::default()));
             }
-            let local = RECT {
-                left: band.left - r.left,
-                top: band.top - r.top,
-                right: band.right - r.left,
-                bottom: band.bottom - r.top,
-            };
-            if local.right > 0 && local.bottom > 0 {
-                repaint(id, Some(local), std::time::Duration::ZERO);
+            let (id, placed) = &mut self.windows[i];
+            unsafe {
+                if *placed != band
+                    && SetWindowPos(
+                        hwnd(*id),
+                        None,
+                        band.x,
+                        band.y,
+                        band.w,
+                        band.h,
+                        SWP_NOACTIVATE | SWP_NOZORDER | SWP_SHOWWINDOW,
+                    )
+                    .is_ok()
+                {
+                    *placed = band;
+                }
+                let _ = SetLayeredWindowAttributes(
+                    hwnd(*id),
+                    COLORREF(0),
+                    1 + u8::from(self.phase),
+                    LWA_ALPHA,
+                );
             }
+        }
+    }
+    fn create() -> Option<isize> {
+        unsafe extern "system" fn procedure(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+            unsafe { DefWindowProcW(h, m, w, l) }
+        }
+        unsafe {
+            let class = wide(REFRESH_CLASS);
+            let instance = windows::Win32::System::LibraryLoader::GetModuleHandleW(None).ok()?;
+            RegisterClassW(&WNDCLASSW {
+                lpfnWndProc: Some(procedure),
+                hInstance: instance.into(),
+                lpszClassName: PCWSTR(class.as_ptr()),
+                ..Default::default()
+            });
+            let h = CreateWindowExW(
+                WS_EX_LAYERED
+                    | WS_EX_TRANSPARENT
+                    | WS_EX_TOOLWINDOW
+                    | WS_EX_NOACTIVATE
+                    | WS_EX_TOPMOST,
+                PCWSTR(class.as_ptr()),
+                PCWSTR(class.as_ptr()),
+                WS_POPUP,
+                0,
+                0,
+                0,
+                0,
+                None,
+                None,
+                Some(instance.into()),
+                None,
+            )
+            .ok()?;
+            Some(h.0 as isize)
         }
     }
 }

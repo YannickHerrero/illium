@@ -2335,6 +2335,13 @@ pub fn run(replace: bool) -> Result<(), String> {
             }
         },
     );
+    let corners = slint::Timer::default();
+    let mut refresh = native::CornerRefresh::default();
+    corners.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_millis(250),
+        move || refresh.tick(),
+    );
     let m = manager.clone();
     let status = slint::Timer::default();
     let mut saved = String::new();
@@ -2343,7 +2350,6 @@ pub fn run(replace: bool) -> Result<(), String> {
         std::time::Duration::from_secs(1),
         move || {
             let mut m = m.borrow_mut();
-            native::repaint_corners(&m.shell.background_ids());
             if m.prune() {
                 m.layout();
             }
