@@ -21,6 +21,7 @@ mod shell;
 mod status;
 mod terminal;
 mod thumbnails;
+mod wifi;
 use crate::{
     command::{Command, SpaceCommand},
     config::Config,

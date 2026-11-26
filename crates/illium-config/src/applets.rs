@@ -29,7 +29,8 @@ pub struct Manifest {
     pub command: Option<Vec<String>>,
     /// PowerShell script relative to the applet folder; defaults to `<name>.ps1`.
     pub script: Option<String>,
-    /// `builtin:clock`, `builtin:system`, `builtin:volume` or `builtin:battery`
+    /// `builtin:clock`, `builtin:system`, `builtin:volume`, `builtin:battery` or
+    /// `builtin:wifi`
     /// instead of a command.
     pub provider: Option<String>,
     /// Add native Wi-Fi traffic fields using the provider's `interface_guid`.
@@ -127,6 +128,7 @@ pub fn load(home: &Path, name: &str) -> Result<Applet, String> {
             "builtin:system",
             "builtin:volume",
             "builtin:battery",
+            "builtin:wifi",
         ]
         .contains(&p.as_str())
     {

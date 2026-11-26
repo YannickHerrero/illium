@@ -397,7 +397,7 @@ impl Runtime {
         }
         e.due = Instant::now() + e.interval;
         if let Some(provider) = &e.applet.manifest.provider
-            && !matches!(provider.as_str(), "builtin:volume" | "builtin:battery")
+            && !matches!(provider.as_str(), "builtin:volume" | "builtin:battery" | "builtin:wifi")
         {
             let result = builtin(provider, action.as_deref());
             let name = e.applet.name.clone();
@@ -424,6 +424,7 @@ impl Runtime {
             let result = match provider.as_deref() {
                 Some("builtin:volume") => super::audio::query(action.as_deref(), full_audio),
                 Some("builtin:battery") => super::battery::query(action.as_deref()),
+                Some("builtin:wifi") => super::wifi::query(action.as_deref()),
                 _ => run(&command, &env, &dir, action.as_deref()),
             };
             let mut event = Event::AppletData(name, generation, result);
@@ -862,8 +863,8 @@ fn run(
     String::from_utf8(out).map_err(|e| e.to_string())
 }
 /// Data for `builtin:clock` and `builtin:system`, without a child process.
-/// These answer on the UI thread and ignore the view's action; the volume
-/// and battery providers act on it from a worker thread.
+/// These answer on the UI thread and ignore the view's action; the volume,
+/// battery and Wi-Fi providers act on it from a worker thread.
 fn builtin(provider: &str, action: Option<&str>) -> Result<String, String> {
     match provider {
         "builtin:clock" => Ok(clock().to_string()),
