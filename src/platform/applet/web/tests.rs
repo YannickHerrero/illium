@@ -85,7 +85,7 @@ fn web_template_is_confined_and_talks_to_illium() {
     )
     .unwrap();
     let (tx, rx) = crate::queue::channel(8);
-    let view = View::new(&applet, "index.html", 7, &theme, &tx).unwrap();
+    let view = View::new(&applet, 7, &theme, &tx).unwrap();
     view.data(&json!({"message": "Hello from the test", "count": 3, "action": ""}));
     pump_until("page ready", || {
         let state = view.0.borrow();
