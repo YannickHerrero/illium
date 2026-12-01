@@ -93,7 +93,7 @@ encoding and synchronized-update timeout. Windows adds the ConPTY error path.
 Opt-in hidden GPU tests verify resize/DPI/font changes and read back actual
 background/glyph alpha. A separate WSL roundtrip test validates CSI-u through
 ConPTY. A visible desktop probe uses a temporary theme and asserts that live
-reload retains both the native HWND and WSL PID. Do not run visible probes
+reload retains both the native HWND and shell PID. Do not run visible probes
 while interacting with their test windows.
 
 ## Status bar opacity

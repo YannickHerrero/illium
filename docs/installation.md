@@ -16,7 +16,7 @@ cargo build --release
 Copy `target\release\illium.exe`, `illiumctl.exe` and `illium-apps.exe` to a directory on PATH; the daemon launches the companion applications from its own directory. Defaults are embedded; the configuration directory is created on first launch. No installer, service, administrator privilege or registry change is required. The corrected daemon explicitly refuses an elevated token before opening configuration or log paths.
 
 The default alias uses WezTerm. Alternatively, opt into the bundled
-[native WSL terminal](terminal.md) by setting `terminal = "illium-terminal.exe"`
+[native terminal](terminal.md) by setting `terminal = "illium-terminal.exe"`
 in `apps.toml`; keep all Illium executables together. No separate terminal
 installation is needed for that option.
 

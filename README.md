@@ -13,7 +13,7 @@ A minimal, keyboard-first Windows 11 x64 tiling window manager and experimental 
 ## Quick start
 
 The default terminal alias uses [WezTerm](https://wezterm.org/) (`wezterm.exe` on PATH).
-An experimental, bundled [native WSL terminal](docs/terminal.md) is also available:
+An experimental, bundled [native terminal](docs/terminal.md) is also available:
 `illium-terminal.exe`, with resident fast opening and live Illium themes, as is
 [hold-to-talk dictation](docs/dictate.md) through `illium-dictate.exe`.
 The experimental [minimal browser](docs/browser.md), `illium-browser.exe`, hosts WebView2

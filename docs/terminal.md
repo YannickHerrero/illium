@@ -1,9 +1,9 @@
-# Native WSL terminal (experimental)
+# Native terminal (experimental)
 
 `illium-terminal.exe` is a separate companion executable in this workspace.
-It opens **WSL only**, never Herdr. There are no tabs, splits, plugins or SSH
-profiles. Illium remains responsible for windows; Herdr can be started
-manually inside WSL if desired.
+Each window runs one configured command, PowerShell by default; WSL is
+[one line of configuration](#wsl). There are no tabs, splits, plugins or SSH
+profiles. Illium remains responsible for windows.
 
 ## Try it without replacing WezTerm
 
@@ -11,15 +11,15 @@ Build on Windows with `cargo build --workspace --release --locked`, or use the
 packaged executable beside `illium.exe`:
 
 ```powershell
-.\illium-terminal.exe              # open a new WSL window, keep a resident
-.\illium-terminal.exe --serve      # prewarm, no visible window and NO WSL
+.\illium-terminal.exe              # open a new window, keep a resident
+.\illium-terminal.exe --serve      # prewarm, no visible window and no shell
 .\illium-terminal.exe --standalone # isolated process, exits with its window
 .\illium-terminal.exe --status     # also records status in terminal.log
 .\illium-terminal.exe --quit       # refuses while terminal windows are open
 ```
 
-Closing a window terminates its own WSL child; it does not shut down the WSL
-VM or intentionally terminate unrelated Linux sessions. Exiting the shell
+Closing a window terminates its own shell process; with WSL it does not shut
+down the VM or intentionally terminate unrelated Linux sessions. Exiting the shell
 leaves its final output visible until the window is closed. The resident keeps
 one empty hidden window and shared graphics/font resources, not a hidden shell.
 There is at most one resident per Windows user/session and 16 windows including
@@ -55,13 +55,24 @@ font_size = 14.0 # points, 6..72
 padding = 4     # logical pixels, 0..64
 scrollback = 2000 # lines, 0..100000
 osc52_copy = true # allow application clipboard writes, never reads
-distribution = "Debian" # new windows only
+command = ["powershell.exe"] # program and arguments, new windows only
 ```
+
+`command` is a program followed by its arguments (1 to 32 entries), started
+directly in `%USERPROFILE%` without a shell wrapper.
+
+### WSL
+
+```toml
+command = ["wsl.exe", "--distribution", "Debian", "--cd", "~"]
+```
+
+`TERM` and `COLORTERM` are forwarded into the distribution through `WSLENV`.
 
 Use an installed monospace font. Missing preferences use these defaults.
 Unknown keys, nonfinite sizes and oversized files (>64 KiB) are rejected.
-Font, padding, history, OSC 52 policy and theme edits update existing windows; distribution
-changes affect only new WSL children. Editing the file resets a window's zoom
+Font, padding, history, OSC 52 policy and theme edits update existing windows; command
+changes affect only new windows. Editing the file resets a window's zoom
 when the configured font changes. There is no settings UI.
 
 Colors come directly from `illium.toml` and `themes/<name>.toml`, using
@@ -87,7 +98,7 @@ application background opacity by five points. See [themes](themes.md#adjust-opa
 OS directory notifications trigger a bounded, debounced background reload.
 Invalid edits preserve the last valid settings/palette. At initial startup,
 missing/invalid files fall back to readable defaults. Theme loading does not
-require a running Illium daemon and does not respawn WSL. Wallpaper/preview
+require a running Illium daemon and does not respawn the shell. Wallpaper/preview
 edits and log writes do not trigger terminal reloads.
 
 ## Input
@@ -125,12 +136,12 @@ truecolor and synchronized updates with a timeout for missing end markers.
 
 ## Performance and limits
 
-Rust + Alacritty's VT core + portable-pty/ConPTY + `wsl.exe --distribution ...
---cd ~`. DirectWrite layouts are cached (4096 entries); Direct2D/Direct3D11 and
+Rust + Alacritty's VT core + portable-pty/ConPTY + the configured
+command. DirectWrite layouts are cached (4096 entries); Direct2D/Direct3D11 and
 DirectComposition render the grid. Hardware rendering falls back to WARP if
 hardware device creation fails. No Slint/WebView/Lua in this executable.
 
-A themed GPU frame and native window are prepared **before** WSL startup.
+A themed GPU frame and native window are prepared **before** shell startup.
 PTY creation, parsing, writing, resize and teardown run off the UI thread.
 Output is parsed in 16 KiB chunks; input is bounded to 32 items and resize has
 one latest-value slot. PTY output wakes the UI through a coalesced kernel event,
@@ -189,27 +200,27 @@ Remaining validation/limitations:
   are not implemented.
 - A GPU device loss currently requires closing windows and restarting the
   resident; automatic device recovery is not implemented.
-- File-manager "terminal here" currently still starts in Linux `~`; Windows CWD
-  translation is not part of this WSL-only initial version.
+- File-manager "terminal here" still starts in `%USERPROFILE%` (or wherever the
+  configured command goes); the requested directory is not forwarded.
 
 ## Reproduce validation
 
 The opt-in Windows library test `wsl_prompt_is_ready_before_any_user_input`
-waits for the configured Debian shell's line editor **without injecting a
+waits for a Debian WSL shell's line editor **without injecting a
 startup command**, then verifies that both `a` and `b` reach the expected cursor
 positions. It never presses Enter. This tests the Session/ConPTY path, not the
 native window's keyboard translation or presentation.
 
 ```powershell
 cargo test -p illium-terminal
-# Windows wakeup regression: no visible window, WSL session or injected input.
+# Windows wakeup regression: no visible window, shell or injected input.
 cargo test -p illium-terminal --bin illium-terminal output_wake
 # WARNING: overwrites the Windows clipboard; use a disposable desktop.
-# Hidden native window, no WSL or keyboard/focus injection.
+# Hidden native window, no shell or keyboard/focus injection.
 cargo test -p illium-terminal --bin illium-terminal osc52_windows_clipboard_roundtrip -- --ignored
 # Hidden GPU test: requires a desktop compositor, never shows/focuses a window.
 cargo test -p illium-terminal --lib hidden_gpu -- --ignored --nocapture
-# Starts one disposable Debian shell, checks actual CSI-u input roundtrip.
+# Requires WSL: starts one disposable Debian shell, checks actual CSI-u input roundtrip.
 cargo test -p illium-terminal --lib wsl_preserves -- --ignored --nocapture
 
 # Opens/closes visible test windows: do not interact with them during probes.
@@ -229,7 +240,7 @@ still work; turn it back on and check live reload. Run these checks in a new
 `--standalone` process so an older resident executable is not reused.
 
 The desktop script uses a disposable configuration and verifies actual palette
-pixels, invalid-opacity retention and unchanged HWND/WSL PID through reloads.
+pixels, invalid-opacity retention and unchanged HWND/shell PID through reloads.
 It never writes the personal theme or types into another application.
 Workspace Linux tests, Windows native tests and Windows/Linux Clippy are also
 part of validation; see [testing](testing.md).

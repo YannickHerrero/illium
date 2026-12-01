@@ -113,7 +113,7 @@ Values are native Windows command lines passed to CreateProcessW, not shell scri
 ## terminal.toml
 
 Preferences for the optional bundled `illium-terminal.exe`: font family/size,
-padding, bounded scrollback and WSL distribution. Colors and background opacity
+padding, bounded scrollback and the command each window runs. Colors and background opacity
 belong to the selected theme, not this file. See [native terminal](terminal.md)
 for settings, activation and the resident fast path. Editing terminal preferences
 does not restart shell applets.
