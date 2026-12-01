@@ -260,7 +260,7 @@ check/manual validation. See [demo privacy limits](themes.md#demo-scene-for-them
 
 ## Desktop tests
 
-Desktop tests are `#[ignore]`d and never run in CI. **Save your work first: they rearrange, hide and close windows.** Use a disposable configuration directory:
+Desktop tests are `#[ignore]`d and never run by default. **Save your work first: they rearrange, hide and close windows.** Use a disposable configuration directory:
 
 ```powershell
 $env:ILLIUM_CONFIG_HOME = "$env:USERPROFILE\illium-test"
