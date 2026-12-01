@@ -494,7 +494,7 @@ impl App {
             }
         });
         // The themed frame already exists and the window is visible BEFORE any
-        // PTY/model construction or WSL process launch.
+        // PTY/model construction or shell process launch.
         window.session = Some(if let Some(scene) = self.demo {
             title(hwnd, "Illium Terminal — Demo");
             Session::demo(scene, window.surface.size(), self.palette.clone())
@@ -603,7 +603,7 @@ impl Window {
             } else if m.exited {
                 title(
                     self.hwnd,
-                    "Illium Terminal — WSL exited (close this window)",
+                    "Illium Terminal — shell exited (close this window)",
                 );
             }
             Frame::new(Some(&m), palette)

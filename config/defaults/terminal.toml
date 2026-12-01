@@ -4,4 +4,6 @@ font_size = 14.0 # points
 padding = 4 # logical pixels
 scrollback = 2000
 osc52_copy = true # applications may write the clipboard; reads remain disabled
-distribution = "Debian" # new windows only; launches WSL, never Herdr
+# Program and arguments run in each new window. For WSL:
+# command = ["wsl.exe", "--distribution", "Debian", "--cd", "~"]
+command = ["powershell.exe"]

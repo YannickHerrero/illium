@@ -1,4 +1,4 @@
-# Opt-in: opens one disposable WSL window, samples its pixels, changes ONLY
+# Opt-in: opens one disposable terminal window, samples its pixels, changes ONLY
 # its temporary configuration, then closes it. Never types into other windows.
 param([Parameter(Mandatory=$true)][string]$Executable)
 $ErrorActionPreference='Stop'
@@ -58,8 +58,8 @@ try {
  Start-Sleep -Seconds 3;$p.Refresh();$hwnd=$p.MainWindowHandle
  if ($hwnd -eq 0) {throw 'No terminal window'}
  Wait-Color $hwnd 'FF112233'
- $children=@(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" | Where-Object Name -eq 'wsl.exe' | Select-Object -ExpandProperty ProcessId)
- if ($children.Count -ne 1) {throw 'Expected exactly one WSL process'}
+ $children=@(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" | Where-Object Name -eq 'powershell.exe' | Select-Object -ExpandProperty ProcessId)
+ if ($children.Count -ne 1) {throw 'Expected exactly one shell process'}
  Save-Utf8 "$configHome\themes\test.toml" ($theme.Replace('#112233','#332211'))
  Wait-Color $hwnd 'FF332211'
  Save-Utf8 "$configHome\terminal.toml" 'font_size = 18.0'
@@ -67,10 +67,10 @@ try {
  Save-Utf8 "$configHome\themes\test.toml" ($theme.Replace('= 1.0','= 2.0'))
  Start-Sleep -Milliseconds 300
  Wait-Color $hwnd 'FF332211'
- $after=@(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" | Where-Object Name -eq 'wsl.exe' | Select-Object -ExpandProperty ProcessId)
- if (($children -join ',') -ne ($after -join ',')) {throw 'Reload restarted WSL'}
+ $after=@(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" | Where-Object Name -eq 'powershell.exe' | Select-Object -ExpandProperty ProcessId)
+ if (($children -join ',') -ne ($after -join ',')) {throw 'Reload restarted the shell'}
  $p.Refresh();if ($p.MainWindowHandle -ne $hwnd) {throw 'Reload replaced the window'}
- 'PASS: live palette, font reload, invalid alpha retention, unchanged HWND and WSL PID'
+ 'PASS: live palette, font reload, invalid alpha retention, unchanged HWND and shell PID'
 } finally {
  $env:ILLIUM_CONFIG_HOME=$old
  if ($null -ne $p -and -not $p.HasExited) {[void]$p.CloseMainWindow();if (-not $p.WaitForExit(5000)) {throw 'Test terminal did not exit'}}

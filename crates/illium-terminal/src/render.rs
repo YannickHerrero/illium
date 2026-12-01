@@ -283,7 +283,7 @@ impl Frame {
             let message = model
                 .error
                 .as_deref()
-                .unwrap_or("WSL exited — close this window");
+                .unwrap_or("Shell exited — close this window");
             let row = model.term.screen_lines() - 1;
             frame.cells.retain(|c| c.row != row);
             for (col, c) in message

@@ -72,11 +72,16 @@ impl Session {
                 let pair = portable_pty::native_pty_system()
                     .openpty(pty_size(size))
                     .map_err(|e| e.to_string())?;
-                let mut command = CommandBuilder::new("wsl.exe");
-                command.args(["--distribution", &config.distribution, "--cd", "~"]);
+                let mut command = CommandBuilder::new(&config.command[0]);
+                command.args(&config.command[1..]);
+                // The resident's own directory is the install folder.
+                if let Some(home) = std::env::var_os("USERPROFILE") {
+                    command.cwd(home);
+                }
                 command.env("TERM", "xterm-256color");
                 command.env("COLORTERM", "truecolor");
-                // Explicitly bridge TERM/COLORTERM into Linux without a shell wrapper.
+                // Bridges TERM/COLORTERM into Linux when the command is wsl.exe;
+                // nothing else reads WSLENV.
                 let mut env = std::env::var("WSLENV").unwrap_or_default();
                 for key in ["TERM/u", "COLORTERM/u"] {
                     if !env.is_empty() {
@@ -178,7 +183,7 @@ impl Session {
                 Ok(())
             };
             if let Err(e) = run() {
-                failed(&model, &wake, format!("Unable to start WSL: {e}"));
+                failed(&model, &wake, format!("Unable to start the shell: {e}"));
             }
         });
         result
@@ -225,7 +230,7 @@ impl Session {
         }
         self.input
             .try_send(bytes)
-            .map_err(|_| "Terminal input queue is full or WSL is unavailable")
+            .map_err(|_| "Terminal input queue is full or the shell is unavailable")
     }
     pub fn resize(&self, size: Size) {
         if let Some(scene) = self.demo {
@@ -281,7 +286,7 @@ mod tests {
     fn wsl_preserves_csi_u_ctrl_digits() {
         let (tx, rx) = mpsc::channel();
         let s = Session::start(
-            Config::default(),
+            wsl(),
             Size::new(100, 24),
             Palette::new(&illium_theme::Theme::default_theme()),
             Arc::new(move || {
@@ -325,7 +330,7 @@ mod tests {
         use alacritty_terminal::term::TermMode;
         let (tx, rx) = mpsc::channel();
         let s = Session::start(
-            Config::default(),
+            wsl(),
             Size::new(100, 24),
             Palette::new(&illium_theme::Theme::default_theme()),
             Arc::new(move || {
@@ -376,11 +381,19 @@ mod tests {
             }
         }
     }
+    fn wsl() -> Config {
+        Config {
+            command: ["wsl.exe", "--distribution", "Debian", "--cd", "~"]
+                .map(String::from)
+                .to_vec(),
+            ..Config::default()
+        }
+    }
     #[test]
-    fn missing_distribution_reports_error_without_blocking_caller() {
+    fn missing_program_reports_error_without_blocking_caller() {
         let (tx, rx) = mpsc::channel();
         let config = Config {
-            distribution: "illium-test-no-such-distribution".into(),
+            command: vec!["illium-test-no-such-program.exe".into()],
             ..Config::default()
         };
         let s = Session::start(

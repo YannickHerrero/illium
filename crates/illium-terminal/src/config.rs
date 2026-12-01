@@ -9,7 +9,8 @@ pub struct Config {
     pub font_size: f32,
     pub padding: u16,
     pub scrollback: usize,
-    pub distribution: String,
+    /// Program and arguments each new window runs.
+    pub command: Vec<String>,
     /// Allow applications to write (never read) the Windows clipboard via OSC 52.
     pub osc52_copy: bool,
 }
@@ -20,7 +21,7 @@ impl Default for Config {
             font_size: 14.0,
             padding: 4,
             scrollback: 2000,
-            distribution: "Debian".into(),
+            command: vec!["powershell.exe".into()],
             osc52_copy: true,
         }
     }
@@ -34,13 +35,19 @@ impl Config {
         if c.padding > 64 || c.scrollback > 100_000 {
             return Err("padding must be <= 64 and scrollback <= 100000".into());
         }
-        for (name, value) in [
-            ("font_family", &c.font_family),
-            ("distribution", &c.distribution),
-        ] {
-            if value.trim().is_empty() || value.len() > 128 || value.chars().any(char::is_control) {
-                return Err(format!("invalid {name}"));
-            }
+        let invalid = |value: &String, max| {
+            value.trim().is_empty() || value.len() > max || value.chars().any(char::is_control)
+        };
+        if invalid(&c.font_family, 128) {
+            return Err("invalid font_family".into());
+        }
+        if c.command.is_empty()
+            || c.command.len() > 32
+            || c.command.iter().any(|a| invalid(a, 1024))
+        {
+            return Err(
+                "command must be a program followed by up to 31 non-empty arguments".into(),
+            );
         }
         Ok(c)
     }
@@ -73,10 +80,10 @@ mod tests {
             Config::default()
         );
         assert_eq!(
-            Config::parse("font_size=16\ndistribution='Ubuntu'")
+            Config::parse("font_size=16\ncommand=['wsl.exe','--distribution','Ubuntu']")
                 .unwrap()
-                .distribution,
-            "Ubuntu"
+                .command,
+            ["wsl.exe", "--distribution", "Ubuntu"]
         );
         assert!(!Config::parse("osc52_copy=false").unwrap().osc52_copy);
         for s in [
@@ -86,7 +93,10 @@ mod tests {
             "font_size=73",
             "padding=65",
             "scrollback=100001",
-            "distribution=''",
+            "distribution='Debian'",
+            "command=[]",
+            "command=['']",
+            "command=['cmd.exe','']",
             "font_family=' '",
             "opacity=0.5",
             "command='herdr'",

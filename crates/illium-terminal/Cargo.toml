@@ -3,7 +3,7 @@ name = "illium-terminal"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-description = "Minimal resident Windows terminal for WSL and Illium"
+description = "Minimal resident Windows terminal for Illium"
 repository = "https://github.com/YannickHerrero/illium"
 
 [dependencies]
