@@ -11,9 +11,18 @@ Only global settings:
 ```toml
 theme = "catppuccin-mocha"
 background_blur = false
+startup = []
 ```
 
 `background_blur` (optional, default `false`) blurs what lies behind the translucent backgrounds of the native terminal, Files and Tasks, for a frosted-glass look with [`background_opacity`](themes.md). It applies live to open and hidden windows and survives theme switches; `illiumctl blur toggle` flips it. It uses the Windows accent blur, which stays visible on unfocused windows, and needs Windows' "Transparency effects" setting (Settings > Personalization > Colors) to be on. The [browser](browser.md#home-history-and-bookmarks) applies it to its Slint/DirectComposition home and navigation, tab and leader palettes, including palettes over web pages. Palette text and native input remain opaque. Web pages themselves, the status bar and external applications are not blurred.
+
+`startup` (optional, default empty) lists command lines Illium starts once it has taken over the session, in order and without a window, so it suits background helpers rather than applications:
+
+```toml
+startup = ["wsl.exe -d Debian --exec /bin/sleep infinity"]
+```
+
+Each one is launched like an `apps.toml` command and then left alone: Illium does not wait for it, restart it or stop it on exit. A reload does not run the list again; restarting Illium does, including commands still running from the previous start. A command that cannot be started is reported in the log and does not hold up the others.
 
 The optional `[screensaver]` and `[notifications]` tables are described with the [lock screensaver](usage.md#lock-screensaver) and [notifications](usage.md#notifications).
 

@@ -14,6 +14,9 @@ pub struct Global {
     /// Read by the applications through `illium_theme`, not by the daemon.
     #[serde(default)]
     pub background_blur: bool,
+    /// Command lines started without a window, once, when the session is up.
+    #[serde(default)]
+    pub startup: Vec<String>,
 }
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -446,6 +449,9 @@ impl Config {
         if !illium_theme::valid_name(&global.theme) {
             return Err("invalid theme name".into());
         }
+        if global.startup.iter().any(|c| c.trim().is_empty()) {
+            return Err("startup: empty command".into());
+        }
         let mut c = Self {
             home: home.into(),
             theme: parse(home, &format!("themes/{}.toml", global.theme))?,
@@ -724,6 +730,25 @@ mod tests {
             assert!(Config::load(&p).is_err(), "{right} / {drawer}");
         }
         std::fs::remove_dir_all(p).unwrap();
+    }
+    #[test]
+    fn startup_commands_are_optional_and_never_empty() {
+        let home =
+            std::env::temp_dir().join(format!("illium-startup-config-{}", std::process::id()));
+        Config::install(&home).unwrap();
+        assert!(Config::load(&home).unwrap().global.startup.is_empty());
+        let global = |startup: &str| {
+            let text = format!("theme = 'catppuccin-mocha'\nstartup = {startup}");
+            std::fs::write(home.join("illium.toml"), text).unwrap();
+            Config::load(&home).map(|c| c.global.startup)
+        };
+        assert_eq!(
+            global("['wsl.exe -d Debian --exec /bin/sleep infinity']").unwrap(),
+            ["wsl.exe -d Debian --exec /bin/sleep infinity"]
+        );
+        assert!(global("[' ']").is_err());
+        assert!(global("'wsl.exe'").is_err());
+        std::fs::remove_dir_all(home).unwrap();
     }
     #[test]
     fn dynamic_runtime_corruption_does_not_invalidate_installed_configuration() {

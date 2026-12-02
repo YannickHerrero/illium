@@ -2323,6 +2323,12 @@ pub fn run(replace: bool) -> Result<(), String> {
                     Ok(()) => {
                         tracing::info!("Illium ready");
                         session::stop_processes(&m.config.wm.stop_processes);
+                        for command in &m.config.global.startup {
+                            match native::spawn(command) {
+                                Ok(()) => tracing::info!(command, "startup command started"),
+                                Err(e) => tracing::warn!(command, %e, "startup command failed"),
+                            }
+                        }
                         apps::start_resident();
                         terminal::prewarm(m.config.apps.apps.get("terminal"));
                         browser::prewarm(m.config.apps.apps.get("browser"));
