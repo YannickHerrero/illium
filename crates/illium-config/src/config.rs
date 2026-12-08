@@ -31,7 +31,7 @@ pub struct Wm {
     /// Logical width of the frame drawn around clients: accent when focused,
     /// overlay otherwise. 0 disables it.
     #[serde(default = "default_border")]
-    pub border_width: i32,
+    pub border_width: f32,
     /// How clients of inactive workspaces leave the screen: `park` (moved
     /// off screen, the default) or `hide` (ShowWindow).
     #[serde(default = "default_conceal")]
@@ -52,8 +52,8 @@ fn enabled() -> bool {
 fn default_conceal() -> String {
     "park".into()
 }
-fn default_border() -> i32 {
-    2
+fn default_border() -> f32 {
+    2.0
 }
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]

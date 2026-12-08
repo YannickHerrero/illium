@@ -431,8 +431,8 @@ impl Manager {
         native::conceal(c.id, park);
     }
     fn borders(&mut self) {
-        let width = self.config.wm.border_width.clamp(0, 32);
-        if width == 0 {
+        let width = self.config.wm.border_width.clamp(0.0, 32.0);
+        if width <= 0.0 {
             self.borders.clear();
             return;
         }
@@ -460,7 +460,7 @@ impl Manager {
             // The DWM edge pixel is the innermost pixel of the visible border;
             // frameless windows (no invisible resize borders) have no such edge.
             let edge = i32::from(native::rect(c.id) != frame);
-            let ring = dpi::scale(frame, width) - edge;
+            let ring = dpi::scale_f32(frame, width) - edge;
             if ring <= 0 {
                 if let Some(b) = self.borders.get_mut(&c.id) {
                     b.hide();
@@ -609,7 +609,7 @@ impl Manager {
         }
         for c in &self.model.clients {
             native::corners(c.id, self.config.wm.square_corners);
-            if self.config.wm.border_width <= 0 {
+            if self.config.wm.border_width <= 0.0 {
                 native::dwm_border(c.id, None);
             }
         }

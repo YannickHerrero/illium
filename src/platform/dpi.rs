@@ -4,6 +4,9 @@ use windows::Win32::{Foundation::POINT, Graphics::Gdi::*, UI::HiDpi::*};
 pub fn scale(r: Rect, logical: i32) -> i32 {
     ((i64::from(logical) * i64::from(dpi(r)) + 48) / 96) as i32
 }
+pub fn scale_f32(r: Rect, logical: f32) -> i32 {
+    (logical * dpi(r) as f32 / 96.0).round() as i32
+}
 /// Slint sizes its windows in logical pixels and only learns the scale factor
 /// once the native window exists, so surfaces are sized through this instead.
 pub fn logical(r: Rect, physical: i32) -> f32 {
