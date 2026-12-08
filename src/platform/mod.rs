@@ -445,7 +445,7 @@ impl Manager {
                 && !native::minimized(c.id)
                 && native::visible(c.id);
             if !shown {
-                if let Some(b) = self.borders.get(&c.id) {
+                if let Some(b) = self.borders.get_mut(&c.id) {
                     b.hide();
                 }
                 continue;
@@ -460,7 +460,7 @@ impl Manager {
             // The DWM edge pixel is the innermost pixel of the visible border.
             let ring = dpi::scale(frame, width) - 1;
             if ring <= 0 {
-                if let Some(b) = self.borders.get(&c.id) {
+                if let Some(b) = self.borders.get_mut(&c.id) {
                     b.hide();
                 }
                 continue;

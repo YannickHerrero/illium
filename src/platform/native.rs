@@ -120,6 +120,7 @@ pub struct Border {
     id: isize,
     shape: Option<(i32, i32, i32)>,
     color: Option<u32>,
+    shown: bool,
 }
 impl Border {
     pub fn new() -> Option<Self> {
@@ -171,6 +172,7 @@ impl Border {
                 id: h.0 as isize,
                 shape: None,
                 color: None,
+                shown: false,
             })
         }
     }
@@ -225,13 +227,34 @@ impl Border {
                 hgt,
                 SWP_NOACTIVATE | SWP_SHOWWINDOW | order,
             );
-            if recolor || reshape {
-                let _ = InvalidateRect(Some(h), None, true);
+            // The daemon's UI thread stops receiving WM_PAINT for these
+            // windows soon after startup, and a ring shown again after a hide
+            // would stay empty: paint it here instead of invalidating it.
+            if recolor || reshape || !self.shown {
+                let dc = GetDC(Some(h));
+                if !dc.is_invalid() {
+                    let brush = CreateSolidBrush(COLORREF(color));
+                    FillRect(
+                        dc,
+                        &RECT {
+                            left: 0,
+                            top: 0,
+                            right: w,
+                            bottom: hgt,
+                        },
+                        brush,
+                    );
+                    let _ = DeleteObject(brush.into());
+                    ReleaseDC(Some(h), dc);
+                    let _ = ValidateRect(Some(h), None);
+                    self.shown = true;
+                }
             }
         }
     }
-    pub fn hide(&self) {
+    pub fn hide(&mut self) {
         show(self.id, false);
+        self.shown = false;
     }
 }
 impl Drop for Border {
