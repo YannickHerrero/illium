@@ -457,8 +457,10 @@ impl Manager {
             };
             native::dwm_border(c.id, Some(color));
             let frame = native::frame(c.id);
-            // The DWM edge pixel is the innermost pixel of the visible border.
-            let ring = dpi::scale(frame, width) - 1;
+            // The DWM edge pixel is the innermost pixel of the visible border;
+            // frameless windows (no invisible resize borders) have no such edge.
+            let edge = i32::from(native::rect(c.id) != frame);
+            let ring = dpi::scale(frame, width) - edge;
             if ring <= 0 {
                 if let Some(b) = self.borders.get_mut(&c.id) {
                     b.hide();
