@@ -443,7 +443,8 @@ impl Manager {
                 && !c.hidden
                 && !c.fullscreen
                 && !native::minimized(c.id)
-                && native::visible(c.id);
+                && native::visible(c.id)
+                && !native::overlay(c.id);
             if !shown {
                 if let Some(b) = self.borders.get_mut(&c.id) {
                     b.hide();

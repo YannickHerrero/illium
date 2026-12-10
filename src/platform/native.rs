@@ -350,6 +350,16 @@ fn apply_color_mode(light: bool) {
         }
     }
 }
+/// Fixed-size or always-on-top window. Its frame often spans a transparent
+/// surface larger than what it draws (Claude's Quick Entry, for one).
+pub fn overlay(id: isize) -> bool {
+    unsafe {
+        let h = hwnd(id);
+        let style = GetWindowLongPtrW(h, GWL_STYLE) as u32;
+        let ex = GetWindowLongPtrW(h, GWL_EXSTYLE) as u32;
+        style & WS_THICKFRAME.0 == 0 || ex & WS_EX_TOPMOST.0 != 0
+    }
+}
 pub fn minimized(id: isize) -> bool {
     unsafe { IsIconic(hwnd(id)).as_bool() }
 }
@@ -426,8 +436,7 @@ pub fn metadata(id: isize) -> Option<(String, String, bool)> {
         // for one) are overlays; stretching them into a tile serves nobody.
         let floating = class == "#32770"
             || GetWindow(h, GW_OWNER).is_ok_and(|o| !o.is_invalid())
-            || style & WS_THICKFRAME.0 == 0
-            || ex & WS_EX_TOPMOST.0 != 0;
+            || overlay(id);
         Some((exe, class, floating))
     }
 }
